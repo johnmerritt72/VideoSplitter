@@ -1,0 +1,122 @@
+<Window x:Class="VideoSplitter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Video Splitter" Icon="/Assets/app.ico" Height="720" Width="920" MinWidth="700" MinHeight="520"
+        WindowStartupLocation="CenterScreen" FontSize="13"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        Loaded="Window_Loaded" Closing="Window_Closing">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Input / output -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="Video file:" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBox x:Name="VideoPathBox" Grid.Column="1" Height="30"
+                     ToolTip="The rendered video to split. You can also drag a file onto this window." />
+            <Button x:Name="BrowseVideoButton" Grid.Column="2" Content="Browse…" Margin="8,0,0,0" Click="BrowseVideo_Click" />
+
+            <TextBlock Grid.Row="1" Text="Output folder:" VerticalAlignment="Center" Margin="0,8,10,0" />
+            <TextBox x:Name="OutputPathBox" Grid.Row="1" Grid.Column="1" Height="30" Margin="0,8,0,0"
+                     TextChanged="OutputPathBox_TextChanged"
+                     ToolTip="Where the clips are written. Created if it doesn't exist." />
+            <Button x:Name="BrowseOutputButton" Grid.Row="1" Grid.Column="2" Content="Browse…" Margin="8,8,0,0" Click="BrowseOutput_Click" />
+        </Grid>
+
+        <!-- Options -->
+        <GroupBox Grid.Row="1" Header="Cut detection" Margin="0,12,0,0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Scene-change threshold:" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider x:Name="ThresholdSlider" Grid.Column="1" Minimum="0.10" Maximum="0.90" Value="0.25"
+                        TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                        ValueChanged="Options_Changed"
+                        ToolTip="How different two consecutive frames must be to count as a cut. Lower = more cuts." />
+                <TextBlock x:Name="ThresholdValueText" Grid.Column="2" Text="0.25" Width="38" Margin="8,0,0,0"
+                           VerticalAlignment="Center" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="3" Text="Minimum clip length (s):" VerticalAlignment="Center" Margin="18,0,8,0" />
+                <TextBox x:Name="MinClipBox" Grid.Column="4" Width="56" Height="28" Text="0.5"
+                         TextChanged="Options_Changed"
+                         ToolTip="Cuts closer together than this are merged (e.g. camera flashes)." />
+
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="5" Margin="0,4,0,0" Foreground="Gray" TextWrapping="Wrap"
+                           Text="Lower the threshold if cuts are missed; raise it if one shot is split in two. Cuts to and from black are always detected. Changes update the clip list instantly." />
+
+                <CheckBox x:Name="SkipBlackBox" Grid.Row="3" Grid.ColumnSpan="5" Margin="0,6,0,0" IsChecked="True"
+                          Checked="Options_Changed" Unchecked="Options_Changed"
+                          Content="Skip clips that are entirely black (gaps between shots)" />
+
+                <CheckBox x:Name="ForceReencodeBox" Grid.Row="2" Grid.ColumnSpan="5" Margin="0,8,0,0"
+                          Checked="Options_Changed" Unchecked="Options_Changed"
+                          Content="Always re-encode to MP4 (otherwise clips are copied losslessly whenever their cuts fall on keyframes)" />
+            </Grid>
+        </GroupBox>
+
+        <!-- Actions -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,8" LastChildFill="False">
+            <Button x:Name="DetectButton" Content="Detect Clips" Click="Detect_Click" />
+            <Button x:Name="SplitButton" Content="Split Video" Margin="8,0,0,0" FontWeight="SemiBold" Click="Split_Click" />
+            <Button x:Name="CancelButton" Content="Cancel" Margin="8,0,0,0" IsEnabled="False" Click="Cancel_Click" />
+            <Button x:Name="OpenFolderButton" DockPanel.Dock="Right" Content="Open Output Folder" Click="OpenFolder_Click" />
+        </DockPanel>
+
+        <!-- Clip list -->
+        <ListView x:Name="ClipList" Grid.Row="3">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="#" Width="48" DisplayMemberBinding="{Binding Number}" />
+                    <GridViewColumn Header="Start" Width="105" DisplayMemberBinding="{Binding StartText}" />
+                    <GridViewColumn Header="End" Width="105" DisplayMemberBinding="{Binding EndText}" />
+                    <GridViewColumn Header="Duration" Width="105" DisplayMemberBinding="{Binding DurationText}" />
+                    <GridViewColumn Header="Frames" Width="70" DisplayMemberBinding="{Binding Frames}" />
+                    <GridViewColumn Header="Method" Width="150" DisplayMemberBinding="{Binding MethodText}" />
+                    <GridViewColumn Header="Status" Width="190" DisplayMemberBinding="{Binding Status}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <TextBlock x:Name="SummaryText" Grid.Row="4" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Choose a video file (or drop one here) to detect its clips." />
+
+        <!-- Progress -->
+        <Grid Grid.Row="5" Margin="0,8,0,0">
+            <ProgressBar x:Name="Progress" Height="22" Minimum="0" Maximum="1" />
+            <TextBlock x:Name="StatusText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Ready" />
+        </Grid>
+
+        <Expander Grid.Row="6" Header="Log" Margin="0,8,0,0">
+            <TextBox x:Name="LogBox" Height="150" IsReadOnly="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
+        </Expander>
+    </Grid>
+</Window>

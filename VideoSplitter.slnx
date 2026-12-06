@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VideoSplitter.App/VideoSplitter.App.csproj" />
+    <Project Path="src/VideoSplitter.Core/VideoSplitter.Core.csproj" />
+  </Folder>
+</Solution>
